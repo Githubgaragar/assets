@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:padding="16dp">
+    <TextView style="@style/StepText"
+        android:text="Las llamadas con estos números no se guardan. Si eliges el contacto de la agenda, también se excluyen sus llamadas de WhatsApp." />
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
+        <Button android:id="@+id/btn_contact" android:layout_width="0dp" android:layout_weight="1"
+            android:layout_height="wrap_content" android:text="Elegir contacto" />
+        <Button android:id="@+id/btn_number" android:layout_width="0dp" android:layout_weight="1"
+            android:layout_height="wrap_content" android:layout_marginStart="8dp" android:text="Escribir número" />
+    </LinearLayout>
+    <ListView android:id="@+id/list" android:layout_width="match_parent" android:layout_height="0dp"
+        android:layout_weight="1" android:layout_marginTop="8dp" />
+    <TextView android:id="@+id/empty" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:gravity="center" android:padding="24dp" android:text="No hay números excluidos." />
+</LinearLayout>

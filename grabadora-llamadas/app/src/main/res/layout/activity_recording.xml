@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent">
+    <LinearLayout
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" android:padding="16dp">
+
+        <TextView android:id="@+id/title" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:textSize="22sp" android:textStyle="bold" />
+        <TextView android:id="@+id/info" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:textSize="14sp" android:layout_marginTop="4dp" />
+
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginTop="16dp">
+            <Button android:id="@+id/btn_play" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:minWidth="110dp" android:text="▶ Reproducir" />
+            <SeekBar android:id="@+id/seek" android:layout_width="0dp" android:layout_height="wrap_content"
+                android:layout_weight="1" />
+            <TextView android:id="@+id/time" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:text="0:00" />
+        </LinearLayout>
+
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="horizontal" android:layout_marginTop="8dp">
+            <Button android:id="@+id/btn_share_audio" android:layout_width="0dp" android:layout_weight="1"
+                android:layout_height="wrap_content" android:text="Compartir audio" />
+            <Button android:id="@+id/btn_delete" android:layout_width="0dp" android:layout_weight="1"
+                android:layout_height="wrap_content" android:layout_marginStart="8dp" android:text="Eliminar" />
+        </LinearLayout>
+
+        <TextView style="@style/StepTitle" android:text="Transcripción" />
+        <TextView android:id="@+id/transcript_status" style="@style/StepStatus" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="horizontal">
+            <Button android:id="@+id/btn_transcribe" android:layout_width="0dp" android:layout_weight="1"
+                android:layout_height="wrap_content" android:text="Transcribir" />
+            <Button android:id="@+id/btn_share_text" android:layout_width="0dp" android:layout_weight="1"
+                android:layout_height="wrap_content" android:layout_marginStart="8dp" android:text="Compartir texto" />
+        </LinearLayout>
+        <TextView android:id="@+id/transcript" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="8dp" android:lineSpacingExtra="4dp" android:textIsSelectable="true"
+            android:textSize="15sp" />
+    </LinearLayout>
+</ScrollView>

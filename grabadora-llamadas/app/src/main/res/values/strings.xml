@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Grabadora de llamadas</string>
+    <string name="title_setup">Configuración inicial</string>
+    <string name="title_settings">Ajustes</string>
+    <string name="title_exclusions">Números excluidos</string>
+    <string name="title_recording">Grabación</string>
+    <string name="accessibility_label">Grabadora de llamadas</string>
+    <string name="accessibility_description">Detecta cuándo empiezan y terminan las llamadas de teléfono y de WhatsApp para grabarlas automáticamente. No lee ni envía tus mensajes; todo se guarda solo en este teléfono.</string>
+</resources>

@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent">
+    <LinearLayout
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" android:padding="16dp">
+
+        <TextView style="@style/StepTitle" android:text="1. Permisos" />
+        <TextView android:id="@+id/perm_status" style="@style/StepStatus" />
+        <Button android:id="@+id/btn_perm" style="@style/StepButton" android:text="Conceder permisos" />
+
+        <TextView style="@style/StepTitle" android:text="2. Servicio de accesibilidad" />
+        <TextView style="@style/StepText"
+            android:text="Android solo deja grabar llamadas a las apps con un servicio de accesibilidad activo.\n\nSi el interruptor aparece bloqueado (&quot;Ajuste restringido&quot;): pulsa «Información de la app», luego el menú ⋮ de arriba a la derecha y «Permitir ajustes restringidos». Después vuelve a intentarlo." />
+        <TextView android:id="@+id/acc_status" style="@style/StepStatus" />
+        <Button android:id="@+id/btn_acc" style="@style/StepButton" android:text="Abrir ajustes de accesibilidad" />
+        <Button android:id="@+id/btn_appinfo" style="@style/StepButton" android:text="Información de la app" />
+
+        <TextView style="@style/StepTitle" android:text="3. Batería" />
+        <TextView style="@style/StepText"
+            android:text="Vivo cierra las apps en segundo plano. Para que no se pierda ninguna llamada:\n• Pulsa el botón y elige «Permitir».\n• En Ajustes › Batería › Consumo en segundo plano, pon esta app en «Permitir consumo alto».\n• Abre la vista de apps recientes, mantén pulsada esta app y elige «Bloquear» (candado)." />
+        <TextView android:id="@+id/bat_status" style="@style/StepStatus" />
+        <Button android:id="@+id/btn_bat" style="@style/StepButton" android:text="Quitar restricción de batería" />
+
+        <TextView style="@style/StepTitle" android:text="4. Transcripción" />
+        <TextView style="@style/StepText"
+            android:text="La transcripción se hace dentro del teléfono, sin enviar el audio a internet. Hace falta descargar una vez el modelo de español (unos 40 MB, mejor con Wi-Fi)." />
+        <TextView android:id="@+id/model_status" style="@style/StepStatus" />
+        <ProgressBar android:id="@+id/model_progress"
+            style="?android:attr/progressBarStyleHorizontal"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:max="100" android:visibility="gone" />
+        <Button android:id="@+id/btn_model" style="@style/StepButton" android:text="Descargar modelo de español" />
+
+        <TextView style="@style/StepTitle" android:text="5. Si usas Cube ACR" />
+        <TextView style="@style/StepText"
+            android:text="Desactiva el servicio de accesibilidad de Cube ACR (o desinstálalo). Si las dos apps graban a la vez, se pelean por el micrófono y alguna de las grabaciones puede salir vacía." />
+
+        <TextView style="@style/StepTitle" android:text="Aviso legal" />
+        <TextView style="@style/StepText"
+            android:text="En España es legal grabar una conversación en la que participas, pero no difundirla sin permiso. En otros países puede ser obligatorio avisar a la otra persona." />
+    </LinearLayout>
+</ScrollView>
