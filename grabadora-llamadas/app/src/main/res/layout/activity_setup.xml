@@ -32,9 +32,14 @@
             android:max="100" android:visibility="gone" />
         <Button android:id="@+id/btn_model" style="@style/StepButton" android:text="Descargar modelo de español" />
 
-        <TextView style="@style/StepTitle" android:text="5. Si usas Cube ACR" />
+        <TextView style="@style/StepTitle" android:text="5. Micrófono libre" />
         <TextView style="@style/StepText"
-            android:text="Desactiva el servicio de accesibilidad de Cube ACR (o desinstálalo). Si las dos apps graban a la vez, se pelean por el micrófono y alguna de las grabaciones puede salir vacía." />
+            android:text="Si las grabaciones salen sin sonido, otra app tiene el micrófono (en Vivo suele ser «Device Integration Service», la conexión con el PC)." />
+        <Button android:id="@+id/btn_mic" style="@style/StepButton" android:text="Ver qué ocupa el micrófono" />
+
+        <TextView style="@style/StepTitle" android:text="6. Si usas Cube ACR o CallApp" />
+        <TextView style="@style/StepText"
+            android:text="Desactiva su servicio de accesibilidad y su grabación (o desinstálalas). Si varias apps graban a la vez, se pelean por el micrófono y las grabaciones salen vacías." />
 
         <TextView style="@style/StepTitle" android:text="Aviso legal" />
         <TextView style="@style/StepText"

@@ -68,6 +68,7 @@ class MainActivity : AppCompatActivity() {
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
         val target = when (item.itemId) {
             R.id.menu_setup -> SetupActivity::class.java
+            R.id.menu_mic -> MicCheckActivity::class.java
             R.id.menu_exclusions -> ExclusionsActivity::class.java
             R.id.menu_settings -> SettingsActivity::class.java
             else -> return super.onOptionsItemSelected(item)

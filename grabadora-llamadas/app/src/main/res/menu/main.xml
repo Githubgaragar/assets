@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <menu xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:id="@+id/menu_setup" android:title="Configuración inicial" />
+    <item android:id="@+id/menu_mic" android:title="Micrófono ocupado" />
     <item android:id="@+id/menu_exclusions" android:title="Números excluidos" />
     <item android:id="@+id/menu_settings" android:title="Ajustes" />
 </menu>

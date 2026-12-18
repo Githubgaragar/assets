@@ -280,7 +280,7 @@ class CallRecorderService : AccessibilityService() {
             Recording(0, uri.toString(), fileName, kind, direction, number, name, startedAt, durationMs, null, TranscriptStatus.NONE, null, silent, diag)
         )
         if (silent) {
-            Notifier.info(this, "Grabación sin sonido", "Android ha bloqueado el audio de esta llamada con todas las fuentes. Abre la grabación para ver el diagnóstico.", id)
+            Notifier.info(this, "Grabación sin sonido", "Otra app tiene ocupado el micrófono. Abre la grabación y pulsa «Ver qué ocupa el micrófono».", id)
         } else if (settings.autoTranscribe && ModelDownloader.isReady(this)) {
             Transcriber.enqueue(this, id)
         }

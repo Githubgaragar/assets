@@ -44,6 +44,7 @@ class SetupActivity : AppCompatActivity() {
         }
         findViewById<Button>(R.id.btn_bat).setOnClickListener { requestBattery() }
         findViewById<Button>(R.id.btn_model).setOnClickListener { downloadModel() }
+        findViewById<Button>(R.id.btn_mic).setOnClickListener { startActivity(Intent(this, MicCheckActivity::class.java)) }
     }
 
     override fun onSupportNavigateUp(): Boolean { finish(); return true }

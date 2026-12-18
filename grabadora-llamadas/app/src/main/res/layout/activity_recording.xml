@@ -28,6 +28,10 @@
                 android:layout_height="wrap_content" android:layout_marginStart="8dp" android:text="Eliminar" />
         </LinearLayout>
 
+        <Button android:id="@+id/btn_mic" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="8dp" android:visibility="gone"
+            android:text="Sin sonido: ver qué ocupa el micrófono" />
+
         <TextView style="@style/StepTitle" android:text="Transcripción" />
         <TextView android:id="@+id/transcript_status" style="@style/StepStatus" />
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:padding="16dp">
+
+    <TextView style="@style/StepTitle" android:layout_marginTop="0dp" android:text="1. Probar el micrófono" />
+    <Button android:id="@+id/btn_test" style="@style/StepButton" android:text="Probar micrófono" />
+    <TextView android:id="@+id/test_result" style="@style/StepText" android:textIsSelectable="true" />
+
+    <TextView style="@style/StepTitle" android:text="2. Apps que pueden ocupar el micrófono" />
+    <TextView style="@style/StepText"
+        android:text="Toca una app para abrir su pantalla y pulsa «Forzar detención». Si tiene el botón «Desactivar», también sirve. La primera de la lista es la más probable." />
+    <ListView android:id="@+id/list" android:layout_width="match_parent" android:layout_height="0dp"
+        android:layout_weight="1" android:layout_marginTop="8dp" />
+    <TextView android:id="@+id/empty" style="@style/StepText" android:visibility="gone"
+        android:text="No he encontrado ninguna app sospechosa." />
+</LinearLayout>

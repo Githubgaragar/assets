@@ -67,6 +67,7 @@ class RecordingActivity : AppCompatActivity() {
                 .putExtra(Intent.EXTRA_TEXT, t))
         }
         findViewById<Button>(R.id.btn_delete).setOnClickListener { confirmDelete() }
+        findViewById<Button>(R.id.btn_mic).setOnClickListener { startActivity(Intent(this, MicCheckActivity::class.java)) }
     }
 
     override fun onStart() {
@@ -92,6 +93,7 @@ class RecordingActivity : AppCompatActivity() {
             if (r.silent) append("\n⚠ La grabación no tiene sonido: Android ha bloqueado el audio.")
             r.diag?.let { append("\nDiagnóstico: $it") }
         }
+        findViewById<Button>(R.id.btn_mic).visibility = if (r.silent) android.view.View.VISIBLE else android.view.View.GONE
         findViewById<TextView>(R.id.transcript_status).text = when (r.transcriptStatus) {
             TranscriptStatus.DONE -> "Guardada también en Documents/${Storage.FOLDER}"
             TranscriptStatus.RUNNING -> "Transcribiendo… (puede tardar unos minutos)"
