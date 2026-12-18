@@ -3,6 +3,9 @@ package es.grabadora.llamadas
 import android.Manifest
 import android.accessibilityservice.AccessibilityService
 import android.content.pm.PackageManager
+import android.graphics.Color
+import android.graphics.PixelFormat
+import android.graphics.drawable.GradientDrawable
 import android.media.AudioManager
 import android.os.Handler
 import android.os.Looper
@@ -11,7 +14,11 @@ import android.os.SystemClock
 import android.telephony.TelephonyCallback
 import android.telephony.TelephonyManager
 import android.util.Log
+import android.view.Gravity
+import android.view.View
+import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
+import android.widget.TextView
 import android.view.accessibility.AccessibilityNodeInfo
 import java.io.File
 import java.io.RandomAccessFile
@@ -33,6 +40,7 @@ class CallRecorderService : AccessibilityService() {
         val callRef: Long,
         val pkg: String?,
         val wakeLock: PowerManager.WakeLock,
+        val overlayShown: Boolean,
         var name: String? = null,
     )
 
@@ -53,6 +61,7 @@ class CallRecorderService : AccessibilityService() {
     private var lastNameScan = 0L
 
     private var active: Active? = null
+    private var overlay: View? = null
 
     private val callCallback = object : TelephonyCallback(), TelephonyCallback.CallStateListener {
         override fun onCallStateChanged(state: Int) = onCallState(state)
@@ -182,10 +191,16 @@ class CallRecorderService : AccessibilityService() {
             Notifier.info(this, "No se ha grabado la llamada", "Falta el permiso de micrófono. Abre la app para concederlo.")
             return
         }
+        val label = if (kind == Kind.PHONE) "Llamada de teléfono" else "Llamada de WhatsApp"
+        // Indicador en pantalla + servicio en primer plano: así Android deja captar el audio.
+        val overlayShown = showOverlay()
+        RecordingService.start(this, label)
         val file = File(filesDir, "en_curso_${System.currentTimeMillis()}.wav")
         val rec = WavRecorder(settings.audioSource, settings.gain)
         if (!rec.start(file)) {
             file.delete()
+            hideOverlay()
+            RecordingService.stop(this)
             Notifier.info(this, "No se ha podido grabar", "El micrófono está ocupado o bloqueado por el sistema.")
             return
         }
@@ -193,23 +208,37 @@ class CallRecorderService : AccessibilityService() {
         val wl = getSystemService(PowerManager::class.java)
             .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "grabadora:llamada")
             .apply { acquire(4 * 60 * 60 * 1000L) }
-        active = Active(kind, rec, file, System.currentTimeMillis(), ref, pkg, wl)
-        Notifier.recording(this, if (kind == Kind.PHONE) "Llamada de teléfono" else "Llamada de WhatsApp")
+        active = Active(kind, rec, file, System.currentTimeMillis(), ref, pkg, wl, overlayShown)
     }
 
     private fun stopRecording() {
         val a = active ?: return
         active = null
         main.removeCallbacks(stopVoip)
-        Notifier.cancelRecording(this)
+        val fgsMode = RecordingService.mode
+        hideOverlay()
         worker.execute {
-            try { finish(a) } catch (e: Exception) { Log.e(TAG, "Error al guardar", e) }
+            try { finish(a, fgsMode) } catch (e: Exception) { Log.e(TAG, "Error al guardar", e) }
+            main.post {
+                if (active == null) {
+                    RecordingService.stop(this)
+                    Notifier.cancelRecording(this)
+                }
+            }
             if (a.wakeLock.isHeld) a.wakeLock.release()
         }
     }
 
-    private fun finish(a: Active) {
+    private fun finish(a: Active, fgsMode: String) {
         val durationMs = a.recorder.stop()
+        val working = a.recorder.workingSource
+        // Recuerda la fuente que ha funcionado para empezar con ella la próxima vez.
+        if (working != null && working != settings.audioSource) settings.audioSource = working
+        val tried = synchronized(a.recorder.triedSources) { a.recorder.triedSources.toList() }
+        val diag = "fuente que funcionó: ${WavRecorder.sourceName(working)}" +
+            "; probadas: ${tried.joinToString(", ") { WavRecorder.sourceName(it) }}" +
+            "; servicio: $fgsMode; indicador: ${if (a.overlayShown) "sí" else "no"}" +
+            "; pico: ${a.recorder.maxAmplitude}"
         if (durationMs < settings.minSeconds * 1000L) {
             a.file.delete()
             return
@@ -233,10 +262,10 @@ class CallRecorderService : AccessibilityService() {
             a.file.delete()
             return
         }
-        save(a.file, a.kind, direction, number, name, a.startedAt, durationMs, a.recorder.maxAmplitude < SILENCE_THRESHOLD)
+        save(a.file, a.kind, direction, number, name, a.startedAt, durationMs, working == null, diag)
     }
 
-    private fun save(file: File, kind: String, direction: String?, number: String?, name: String?, startedAt: Long, durationMs: Long, silent: Boolean) {
+    private fun save(file: File, kind: String, direction: String?, number: String?, name: String?, startedAt: Long, durationMs: Long, silent: Boolean, diag: String? = null) {
         val label = name ?: number ?: if (kind == Kind.WHATSAPP) "WhatsApp" else "Desconocido"
         val typeLabel = if (kind == Kind.WHATSAPP) "WhatsApp" else "Telefono"
         val fileName = "${Format.fileStamp(startedAt)}_${typeLabel}_${Format.safeFileName(label)}.wav"
@@ -248,10 +277,10 @@ class CallRecorderService : AccessibilityService() {
         }
         val db = RecordingsDb.get(this)
         val id = db.insert(
-            Recording(0, uri.toString(), fileName, kind, direction, number, name, startedAt, durationMs, null, TranscriptStatus.NONE, null, silent)
+            Recording(0, uri.toString(), fileName, kind, direction, number, name, startedAt, durationMs, null, TranscriptStatus.NONE, null, silent, diag)
         )
         if (silent) {
-            Notifier.info(this, "Grabación sin sonido", "Android ha bloqueado el audio de esta llamada. Prueba otra \"Fuente de audio\" en Ajustes.", id)
+            Notifier.info(this, "Grabación sin sonido", "Android ha bloqueado el audio de esta llamada con todas las fuentes. Abre la grabación para ver el diagnóstico.", id)
         } else if (settings.autoTranscribe && ModelDownloader.isReady(this)) {
             Transcriber.enqueue(this, id)
         }
@@ -270,6 +299,49 @@ class CallRecorderService : AccessibilityService() {
         }
     }
 
+    /** Pastilla «● REC» en pantalla durante la grabación (ventana de accesibilidad). */
+    private fun showOverlay(): Boolean {
+        if (overlay != null) return true
+        val tv = TextView(this).apply {
+            text = "● REC"
+            setTextColor(Color.WHITE)
+            textSize = 11f
+            setPadding(18, 6, 18, 6)
+            background = GradientDrawable().apply {
+                setColor(0xD9C62828.toInt())
+                cornerRadius = 40f
+            }
+        }
+        val lp = WindowManager.LayoutParams(
+            WindowManager.LayoutParams.WRAP_CONTENT,
+            WindowManager.LayoutParams.WRAP_CONTENT,
+            WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
+                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+            PixelFormat.TRANSLUCENT
+        ).apply {
+            gravity = Gravity.TOP or Gravity.END
+            x = 24
+            y = 160
+        }
+        return try {
+            getSystemService(WindowManager::class.java).addView(tv, lp)
+            overlay = tv
+            true
+        } catch (e: Exception) {
+            Log.w(TAG, "No se pudo mostrar el indicador", e)
+            false
+        }
+    }
+
+    private fun hideOverlay() {
+        overlay?.let { v ->
+            try { getSystemService(WindowManager::class.java).removeView(v) } catch (_: Exception) {}
+        }
+        overlay = null
+    }
+
     override fun onInterrupt() {}
 
     override fun onDestroy() {
@@ -286,7 +358,6 @@ class CallRecorderService : AccessibilityService() {
 
     companion object {
         private const val TAG = "CallRecorderService"
-        private const val SILENCE_THRESHOLD = 60
         val VOIP_PACKAGES = setOf("com.whatsapp", "com.whatsapp.w4b")
 
         @Volatile var instance: CallRecorderService? = null

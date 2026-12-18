@@ -16,7 +16,7 @@
 
         <TextView style="@style/StepTitle" android:text="Fuente de audio" />
         <TextView style="@style/StepText"
-            android:text="Si la otra persona se oye muy bajo o la grabación sale en silencio, prueba otra fuente. Con el altavoz activado siempre se oye mejor." />
+            android:text="Fuente con la que empieza a grabar. Si da silencio, la app prueba sola las demás y recuerda la que funcione. Si la otra persona se oye muy bajo, prueba otra o activa el altavoz." />
         <Spinner android:id="@+id/sp_source" android:layout_width="match_parent" android:layout_height="48dp" />
 
         <TextView style="@style/StepTitle" android:text="Amplificar volumen" />

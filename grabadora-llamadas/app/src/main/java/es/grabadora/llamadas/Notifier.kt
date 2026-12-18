@@ -34,9 +34,8 @@ object Notifier {
         return PendingIntent.getActivity(c, (recordingId ?: 0L).toInt(), i, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
     }
 
-    fun recording(c: Context, label: String) {
-        if (!can(c) || !Settings(c).showRecordingNotification) return
-        val n = NotificationCompat.Builder(c, CH_REC)
+    fun buildRecording(c: Context, label: String): android.app.Notification =
+        NotificationCompat.Builder(c, CH_REC)
             .setSmallIcon(R.drawable.ic_stat_rec)
             .setContentTitle("Grabando llamada")
             .setContentText(label)
@@ -44,7 +43,10 @@ object Notifier {
             .setUsesChronometer(true)
             .setContentIntent(openApp(c))
             .build()
-        NotificationManagerCompat.from(c).notify(ID_RECORDING, n)
+
+    fun recording(c: Context, label: String) {
+        if (!can(c) || !Settings(c).showRecordingNotification) return
+        NotificationManagerCompat.from(c).notify(ID_RECORDING, buildRecording(c, label))
     }
 
     fun cancelRecording(c: Context) = NotificationManagerCompat.from(c).cancel(ID_RECORDING)

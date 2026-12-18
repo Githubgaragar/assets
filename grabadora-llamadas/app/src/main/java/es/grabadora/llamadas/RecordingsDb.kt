@@ -36,13 +36,14 @@ data class Recording(
     val transcriptStatus: String,
     val transcriptUri: String?,
     val silent: Boolean,
+    val diag: String? = null,
 ) {
     val displayName: String
         get() = name ?: number ?: if (kind == Kind.WHATSAPP) "Contacto de WhatsApp" else "Número oculto"
 }
 
 class RecordingsDb private constructor(context: Context) :
-    SQLiteOpenHelper(context.applicationContext, "grabaciones.db", null, 1) {
+    SQLiteOpenHelper(context.applicationContext, "grabaciones.db", null, 2) {
 
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
@@ -59,12 +60,15 @@ class RecordingsDb private constructor(context: Context) :
                 transcript TEXT,
                 transcript_status TEXT NOT NULL,
                 transcript_uri TEXT,
-                silent INTEGER NOT NULL DEFAULT 0
+                silent INTEGER NOT NULL DEFAULT 0,
+                diag TEXT
             )"""
         )
     }
 
-    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {}
+    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
+        if (oldVersion < 2) db.execSQL("ALTER TABLE grabaciones ADD COLUMN diag TEXT")
+    }
 
     fun insert(r: Recording): Long {
         val v = ContentValues().apply {
@@ -80,6 +84,7 @@ class RecordingsDb private constructor(context: Context) :
             put("transcript_status", r.transcriptStatus)
             put("transcript_uri", r.transcriptUri)
             put("silent", if (r.silent) 1 else 0)
+            put("diag", r.diag)
         }
         val id = writableDatabase.insert("grabaciones", null, v)
         notifyChanged()
@@ -139,6 +144,7 @@ class RecordingsDb private constructor(context: Context) :
             transcriptStatus = s("transcript_status") ?: TranscriptStatus.NONE,
             transcriptUri = s("transcript_uri"),
             silent = l("silent") != 0L,
+            diag = s("diag"),
         )
     }
 

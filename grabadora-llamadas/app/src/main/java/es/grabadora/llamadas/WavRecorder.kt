@@ -11,34 +11,63 @@ import java.io.RandomAccessFile
 import kotlin.math.abs
 
 /**
- * Graba audio mono a 16 kHz en un archivo WAV. Es el formato que necesita el
- * transcriptor, así que no hace falta convertir nada después.
+ * Graba audio mono a 16 kHz en un archivo WAV (el formato que necesita el transcriptor).
+ *
+ * Si la fuente de audio elegida solo devuelve silencio (Android la está bloqueando),
+ * prueba automáticamente las siguientes fuentes sin cortar la grabación.
  */
-class WavRecorder(private val audioSource: Int, private val gain: Int) {
+class WavRecorder(preferredSource: Int, private val gain: Int) {
 
+    private val candidates = (listOf(preferredSource) + AUTO_ORDER).distinct()
+    private val bufSize = maxOf(
+        AudioRecord.getMinBufferSize(SAMPLE_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT),
+        SAMPLE_RATE // ~0,5 s
+    )
     private var record: AudioRecord? = null
+    private var idx = -1
+    private var switching = true
     private var thread: Thread? = null
     @Volatile private var running = false
     private var startedAt = 0L
+
+    /** Pico de volumen (sin amplificar) de toda la grabación. */
     @Volatile var maxAmplitude = 0
         private set
-    var usedSource = audioSource
+    /** Fuente que está grabando ahora mismo. */
+    @Volatile var currentSource = preferredSource
         private set
+    /** Primera fuente que ha dado sonido real (null = todo silencio). */
+    @Volatile var workingSource: Int? = null
+        private set
+    /** Fuentes que se han probado, en orden. */
+    val triedSources = ArrayList<Int>()
+
+    fun start(out: File): Boolean {
+        if (!openNext()) return false
+        running = true
+        startedAt = SystemClock.elapsedRealtime()
+        thread = Thread({ loop(out) }, "grabacion").apply { start() }
+        return true
+    }
 
     @SuppressLint("MissingPermission")
-    fun start(out: File): Boolean {
-        val minBuf = AudioRecord.getMinBufferSize(SAMPLE_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
-        val bufSize = maxOf(minBuf, SAMPLE_RATE) // ~0,5 s
-        val sources = listOf(audioSource, MediaRecorder.AudioSource.MIC).distinct()
-        for (src in sources) {
+    private fun openNext(): Boolean {
+        record?.let { r ->
+            try { r.stop() } catch (_: Exception) {}
+            r.release()
+        }
+        record = null
+        while (++idx < candidates.size) {
+            val src = candidates[idx]
             try {
                 val r = AudioRecord(src, SAMPLE_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, bufSize)
                 if (r.state == AudioRecord.STATE_INITIALIZED) {
                     r.startRecording()
                     if (r.recordingState == AudioRecord.RECORDSTATE_RECORDING) {
                         record = r
-                        usedSource = src
-                        break
+                        currentSource = src
+                        synchronized(triedSources) { triedSources.add(src) }
+                        return true
                     }
                 }
                 r.release()
@@ -46,54 +75,73 @@ class WavRecorder(private val audioSource: Int, private val gain: Int) {
                 Log.w(TAG, "No se pudo abrir la fuente de audio $src", e)
             }
         }
-        val r = record ?: return false
-        running = true
-        startedAt = SystemClock.elapsedRealtime()
-        thread = Thread({ loop(r, out, bufSize) }, "grabacion").apply { start() }
-        return true
+        return false
     }
 
-    private fun loop(r: AudioRecord, out: File, bufSize: Int) {
+    private fun loop(out: File) {
         val buf = ByteArray(bufSize)
         var dataLen = 0L
+        var silentBytes = 0L
         RandomAccessFile(out, "rw").use { f ->
             f.setLength(0)
             f.write(ByteArray(44)) // cabecera provisional
             while (running) {
+                val r = record ?: break
                 val n = r.read(buf, 0, buf.size)
-                if (n <= 0) continue
-                applyGainAndMeasure(buf, n)
+                if (n <= 0) {
+                    if (n < 0) Thread.sleep(20)
+                    continue
+                }
+                val peak = process(buf, n)
                 f.write(buf, 0, n)
                 dataLen += n
+                if (workingSource == null && peak > SOUND_PEAK) workingSource = currentSource
+                if (workingSource == null && switching) {
+                    silentBytes += n
+                    if (silentBytes >= SAMPLE_RATE * 2L * SILENCE_SWITCH_SECONDS) {
+                        silentBytes = 0
+                        Log.i(TAG, "Fuente $currentSource en silencio; probando la siguiente")
+                        if (!openNext()) {
+                            // Ninguna fuente da sonido: volvemos a la preferida y dejamos de cambiar.
+                            switching = false
+                            idx = -1
+                            if (!openNext()) break
+                        }
+                    }
+                }
             }
             f.seek(0)
             f.write(wavHeader(dataLen))
         }
     }
 
-    private fun applyGainAndMeasure(buf: ByteArray, n: Int) {
+    /** Aplica la ganancia y devuelve el pico (antes de amplificar) de este trozo. */
+    private fun process(buf: ByteArray, n: Int): Int {
         var i = 0
-        var peak = maxAmplitude
+        var peak = 0
         while (i + 1 < n) {
             var s = (buf[i].toInt() and 0xFF) or (buf[i + 1].toInt() shl 8)
+            val a = abs(s)
+            if (a > peak) peak = a
             if (gain > 1) {
                 s = (s * gain).coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt())
                 buf[i] = (s and 0xFF).toByte()
                 buf[i + 1] = ((s shr 8) and 0xFF).toByte()
             }
-            val a = abs(s)
-            if (a > peak) peak = a
             i += 2
         }
-        maxAmplitude = peak
+        if (peak > maxAmplitude) maxAmplitude = peak
+        return peak
     }
 
     /** Detiene la grabación y devuelve su duración en milisegundos. */
     fun stop(): Long {
         running = false
-        try { record?.stop() } catch (_: Exception) {}
         thread?.join(3000)
-        record?.release()
+        record?.let { r ->
+            try { r.stop() } catch (_: Exception) {}
+            r.release()
+        }
         record = null
         return SystemClock.elapsedRealtime() - startedAt
     }
@@ -101,6 +149,30 @@ class WavRecorder(private val audioSource: Int, private val gain: Int) {
     companion object {
         const val SAMPLE_RATE = 16000
         private const val TAG = "WavRecorder"
+        private const val SOUND_PEAK = 2
+        private const val SILENCE_SWITCH_SECONDS = 3
+
+        val AUTO_ORDER = listOf(
+            MediaRecorder.AudioSource.VOICE_RECOGNITION,
+            MediaRecorder.AudioSource.MIC,
+            MediaRecorder.AudioSource.VOICE_COMMUNICATION,
+            MediaRecorder.AudioSource.UNPROCESSED,
+            MediaRecorder.AudioSource.CAMCORDER,
+            MediaRecorder.AudioSource.DEFAULT,
+            MediaRecorder.AudioSource.VOICE_CALL,
+        )
+
+        fun sourceName(src: Int?): String = when (src) {
+            null -> "ninguna"
+            MediaRecorder.AudioSource.VOICE_RECOGNITION -> "Reconocimiento de voz"
+            MediaRecorder.AudioSource.MIC -> "Micrófono"
+            MediaRecorder.AudioSource.VOICE_COMMUNICATION -> "Comunicación de voz"
+            MediaRecorder.AudioSource.UNPROCESSED -> "Sin procesar"
+            MediaRecorder.AudioSource.CAMCORDER -> "Videocámara"
+            MediaRecorder.AudioSource.DEFAULT -> "Predeterminada"
+            MediaRecorder.AudioSource.VOICE_CALL -> "Línea de llamada"
+            else -> "Fuente $src"
+        }
 
         fun wavHeader(dataLen: Long, sampleRate: Int = SAMPLE_RATE): ByteArray {
             val channels = 1

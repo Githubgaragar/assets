@@ -89,7 +89,8 @@ class RecordingActivity : AppCompatActivity() {
             append("${Format.kind(r)}\n${Format.date(r.startedAt)} · ${Format.duration(r.durationMs)}")
             if (r.number != null && r.name != null) append("\n${r.number}")
             append("\nArchivo: Recordings/${Storage.FOLDER}/${r.fileName}")
-            if (r.silent) append("\n⚠ La grabación no tiene sonido: prueba otra fuente de audio en Ajustes.")
+            if (r.silent) append("\n⚠ La grabación no tiene sonido: Android ha bloqueado el audio.")
+            r.diag?.let { append("\nDiagnóstico: $it") }
         }
         findViewById<TextView>(R.id.transcript_status).text = when (r.transcriptStatus) {
             TranscriptStatus.DONE -> "Guardada también en Documents/${Storage.FOLDER}"
